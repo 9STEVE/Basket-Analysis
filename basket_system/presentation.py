@@ -190,7 +190,12 @@ class VisualisationService:
                 if total_baskets
                 else "Basket size distribution (items per basket)"
             ),
-            [f"{row['basket_size']} items" for row in sizes],
+            [
+                f"{row['basket_size']} item"
+                if int(row["basket_size"]) == 1
+                else f"{row['basket_size']} items"
+                for row in sizes
+            ],
             [int(row["baskets"]) for row in sizes],
             files[2],
             color="#9333ea",

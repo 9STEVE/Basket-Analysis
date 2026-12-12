@@ -234,7 +234,39 @@ class BasketDatabaseTests(unittest.TestCase):
 
     @unittest.skipIf(BasketDesktopApp is None, "Tkinter is not available")
     def test_gui_displays_recommendation_confidence_as_percentage(self):
-        self.assertEqual(BasketDesktopApp._format_confidence(0.65), "65%")
+        self.assertEqual(BasketDesktopApp._format_confidence(0.65), "65.0%")
+
+    @unittest.skipIf(BasketDesktopApp is None, "Tkinter is not available")
+    def test_monthly_chart_keeps_final_labels_apart(self):
+        class RecordingCanvas:
+            def __init__(self):
+                self.text = []
+
+            def delete(self, *_args):
+                pass
+
+            def winfo_width(self):
+                return 400
+
+            def winfo_height(self):
+                return 300
+
+            def create_text(self, x, y, text, **_kwargs):
+                self.text.append((x, y, text))
+
+            def create_line(self, *_args, **_kwargs):
+                pass
+
+            def create_oval(self, *_args, **_kwargs):
+                pass
+
+        canvas = RecordingCanvas()
+        labels = [f"2025-{month:02d}" for month in range(1, 15)]
+        BasketDesktopApp._draw_line_chart(canvas, "Baskets by month", labels, list(range(14)))
+
+        month_labels = [(x, text) for x, y, text in canvas.text if y == 272]
+        self.assertEqual(month_labels[-1][1], labels[-1])
+        self.assertGreaterEqual(month_labels[-1][0] - month_labels[-2][0], 50)
 
     def test_csv_export_contains_expected_records(self):
         rows = self.repository.records(member_number=1)
@@ -252,6 +284,18 @@ class BasketDatabaseTests(unittest.TestCase):
         files = VisualisationService().create_charts(summary, output)
         self.assertEqual(len(files), 3)
         self.assertTrue(all(path.is_file() and path.read_text(encoding="utf-8").startswith("<svg") for path in files))
+
+    def test_basket_size_chart_uses_singular_for_one_item(self):
+        summary = {
+            "popular_items": [],
+            "monthly_activity": [],
+            "basket_sizes": [{"basket_size": 1, "baskets": 2}],
+            "totals": {"baskets": 2},
+        }
+        files = VisualisationService().create_charts(summary, Path(self.temp.name) / "singular-chart")
+        chart = files[2].read_text(encoding="utf-8")
+        self.assertIn(">1 item</text>", chart)
+        self.assertNotIn(">1 items</text>", chart)
 
     def test_empty_dataset_has_safe_summary_and_charts(self):
         self.database.replace_records([])

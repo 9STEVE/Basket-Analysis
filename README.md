@@ -5,6 +5,24 @@ validating, querying, maintaining, analysing, and visualising the supermarket
 basket dataset. It uses Python's standard library, Tkinter, and SQLite; no
 third-party packages are required.
 
+## Application screenshots
+
+### Dashboard
+
+![Dashboard with dataset summary and monthly activity](screenshots/dashboard.png)
+
+### Basket records
+
+![Basket records with search filters and results](screenshots/Basket%20Records.png)
+
+### Item insights
+
+![Item recommendations and related items](screenshots/item%20insights.png)
+
+### Reports and exports
+
+![Reports and exports](screenshots/reports%20and%20exports.png)
+
 ## Project structure
 
 ```text
@@ -35,7 +53,7 @@ log are in `data/` and `logs/`. `screenshots/` is reserved for project screensho
 
 ## Prerequisites
 
-- Python 3.10 or later. Tested on macOS 15 with Python 3.13.
+- Python 3.10 or later. Tested on macOS with Python 3.13.5.
 - Tkinter/Tcl-Tk enabled for the desktop GUI. Python distributions from
   python.org include Tkinter on macOS.
 - No additional Python packages are needed.

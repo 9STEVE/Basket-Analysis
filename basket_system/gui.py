@@ -155,7 +155,7 @@ class BasketDesktopApp:
         self._filter_entry(filters, "Date from", self.date_from_filter, 1, 0, 15)
         self._filter_entry(filters, "Date to", self.date_to_filter, 1, 2, 15)
         ttk.Button(filters, text="Search", style="Accent.TButton", command=self._search).grid(
-            row=0, column=4, rowspan=2, padx=(14, 0), sticky="ns"
+            row=0, column=4, padx=(14, 0), sticky="w"
         )
         ttk.Label(filters, text="Dates: YYYY-MM-DD or DD-MM-YYYY").grid(
             row=1, column=4, padx=(14, 0), sticky="w"
@@ -331,12 +331,19 @@ class BasketDesktopApp:
             y = bottom - value * (bottom - top) / maximum
             points.extend((x, y))
         if len(values) > 1:
-            canvas.create_line(*points, fill="#0f766e", width=3, smooth=True)
+            canvas.create_line(*points, fill="#0f766e", width=3)
         label_step = max(1, (len(labels) - 1 + 7) // 8)
+        label_indices = list(range(0, len(labels), label_step))
+        if labels and label_indices[-1] != len(labels) - 1:
+            last_index = len(labels) - 1
+            if last_index - label_indices[-1] < label_step:
+                label_indices.pop()
+            label_indices.append(last_index)
+        shown_labels = set(label_indices)
         for index in range(len(values)):
             x, y = points[index * 2], points[index * 2 + 1]
             canvas.create_oval(x - 3, y - 3, x + 3, y + 3, fill="#0f766e", outline="")
-            if index % label_step == 0 or index == len(labels) - 1:
+            if index in shown_labels:
                 canvas.create_text(x, bottom + 14, text=labels[index], font=("TkDefaultFont", 7))
 
     def _refresh_dashboard(self) -> None:
@@ -451,7 +458,7 @@ class BasketDesktopApp:
 
     @staticmethod
     def _format_confidence(value: object) -> str:
-        return f"{float(value):.0%}"
+        return f"{float(value):.1%}"
 
     def _selected_record(self) -> tuple[int, str, str] | None:
         selection = self.records_tree.selection()
