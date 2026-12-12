@@ -38,6 +38,7 @@ class BasketDesktopApp:
 
         self.database = DatabaseManager(self.DATABASE_PATH)
         self.repository = BasketRepository(self.database)
+        self.algorithm = AlgorithmService(self.repository)
         self.logger = ActivityLogger(self.ROOT / "logs" / "activity.log")
         self.loader = DataLoader()
         self.cleaner = DataCleaner()
@@ -54,18 +55,18 @@ class BasketDesktopApp:
         style.theme_use("clam")
         style.configure("TFrame", background=self.BG)
         style.configure("Card.TFrame", background="white")
-        style.configure("TLabel", background=self.BG, foreground="#243247", font=("Segoe UI", 10))
-        style.configure("Title.TLabel", background=self.NAVY, foreground="white", font=("Segoe UI", 19, "bold"))
-        style.configure("Subtitle.TLabel", background=self.NAVY, foreground="#dbeafe", font=("Segoe UI", 10))
-        style.configure("CardValue.TLabel", background="white", foreground=self.NAVY, font=("Segoe UI", 20, "bold"))
-        style.configure("CardName.TLabel", background="white", foreground="#64748b", font=("Segoe UI", 9))
-        style.configure("TButton", font=("Segoe UI", 10), padding=(10, 6))
-        style.configure("Accent.TButton", background=self.BLUE, foreground="white", font=("Segoe UI", 10, "bold"))
+        style.configure("TLabel", background=self.BG, foreground="#243247", font=("TkDefaultFont", 10))
+        style.configure("Title.TLabel", background=self.NAVY, foreground="white", font=("TkDefaultFont", 19, "bold"))
+        style.configure("Subtitle.TLabel", background=self.NAVY, foreground="#dbeafe", font=("TkDefaultFont", 10))
+        style.configure("CardValue.TLabel", background="white", foreground=self.NAVY, font=("TkDefaultFont", 20, "bold"))
+        style.configure("CardName.TLabel", background="white", foreground="#64748b", font=("TkDefaultFont", 9))
+        style.configure("TButton", font=("TkDefaultFont", 10), padding=(10, 6))
+        style.configure("Accent.TButton", background=self.BLUE, foreground="white", font=("TkDefaultFont", 10, "bold"))
         style.map("Accent.TButton", background=[("active", "#1d4ed8")])
-        style.configure("Treeview", rowheight=27, font=("Segoe UI", 9), fieldbackground="white")
-        style.configure("Treeview.Heading", font=("Segoe UI", 9, "bold"))
+        style.configure("Treeview", rowheight=27, font=("TkDefaultFont", 9), fieldbackground="white")
+        style.configure("Treeview.Heading", font=("TkDefaultFont", 9, "bold"))
         style.configure("TNotebook", background=self.BG, borderwidth=0)
-        style.configure("TNotebook.Tab", padding=(17, 9), font=("Segoe UI", 10, "bold"))
+        style.configure("TNotebook.Tab", padding=(17, 9), font=("TkDefaultFont", 10, "bold"))
         style.map("TNotebook.Tab", background=[("selected", "white")])
 
     def _build_header(self) -> None:
@@ -177,7 +178,7 @@ class BasketDesktopApp:
         ttk.Label(
             self.recommendations_tab,
             text="Find items that are often purchased in the same basket.",
-            font=("Segoe UI", 12, "bold"),
+            font=("TkDefaultFont", 12, "bold"),
         ).pack(anchor="w", pady=(2, 12))
         controls = ttk.Frame(self.recommendations_tab)
         controls.pack(fill="x", pady=(0, 12))
@@ -194,22 +195,53 @@ class BasketDesktopApp:
         ).pack(side="left")
         ttk.Label(
             self.recommendations_tab,
-            text="Recommendation rank is based on co-purchase frequency and confidence.",
+            text="Lift compares co-purchase strength with each item's independent popularity.",
         ).pack(anchor="w", pady=(0, 8))
+        options = ttk.Frame(self.recommendations_tab)
+        options.pack(fill="x", pady=(0, 8))
+        self.ranking_choice = tk.StringVar(value="lift")
+        self.minimum_baskets = tk.StringVar(value="5")
+        self.max_hops = tk.StringVar(value="2")
+        self.min_edge_weight = tk.StringVar(value="5")
+        ttk.Label(options, text="Rank by").pack(side="left")
+        ttk.Combobox(
+            options,
+            textvariable=self.ranking_choice,
+            values=("lift", "count"),
+            state="readonly",
+            width=10,
+        ).pack(side="left", padx=(6, 14))
+        ttk.Label(options, text="Min shared baskets").pack(side="left")
+        ttk.Entry(options, textvariable=self.minimum_baskets, width=6).pack(side="left", padx=(6, 14))
+        ttk.Label(options, text="Max hops").pack(side="left")
+        ttk.Entry(options, textvariable=self.max_hops, width=6).pack(side="left", padx=(6, 14))
+        ttk.Label(options, text="Min edge weight").pack(side="left")
+        ttk.Entry(options, textvariable=self.min_edge_weight, width=6).pack(side="left", padx=(6, 14))
         table_frame = ttk.Frame(self.recommendations_tab)
         table_frame.pack(fill="both", expand=True)
         self.recommendations_tree = self._tree(
             table_frame,
-            ("item", "co_baskets", "confidence"),
-            ("Related item", "Baskets together", "Confidence"),
+            ("item", "co_baskets", "confidence", "lift"),
+            ("Related item", "Baskets together", "Confidence", "Lift"),
         )
-        self.recommendations_tree.pack(fill="both", expand=True)
+        ttk.Label(
+            self.recommendations_tab,
+            text="Nearby items (bounded breadth-first search)",
+            font=("TkDefaultFont", 11, "bold"),
+        ).pack(anchor="w", pady=(10, 5))
+        bfs_frame = ttk.Frame(self.recommendations_tab)
+        bfs_frame.pack(fill="both", expand=True)
+        self.related_items_tree = self._tree(
+            bfs_frame,
+            ("item", "hops", "strongest_edge"),
+            ("Nearby item", "Hops", "Strongest edge"),
+        )
 
     def _build_reports(self) -> None:
         ttk.Label(
             self.reports_tab,
             text="Save shareable data and analytics outputs.",
-            font=("Segoe UI", 12, "bold"),
+            font=("TkDefaultFont", 12, "bold"),
         ).pack(anchor="w", pady=(2, 14))
         ttk.Button(
             self.reports_tab,
@@ -256,6 +288,8 @@ class BasketDesktopApp:
             tree.column("item_description", width=450)
         if "confidence" in columns:
             tree.column("confidence", width=130, anchor="center")
+        if "lift" in columns:
+            tree.column("lift", width=90, anchor="center")
         scrollbar = ttk.Scrollbar(parent, orient="vertical", command=tree.yview)
         tree.configure(yscrollcommand=scrollbar.set)
         tree.pack(side="left", fill="both", expand=True)
@@ -266,7 +300,7 @@ class BasketDesktopApp:
     def _draw_bar_chart(canvas: tk.Canvas, title: str, labels: list[str], values: list[int]) -> None:
         canvas.delete("all")
         width = max(canvas.winfo_width(), 400)
-        canvas.create_text(18, 19, text=title, anchor="w", font=("Segoe UI", 12, "bold"), fill="#17365d")
+        canvas.create_text(18, 19, text=title, anchor="w", font=("TkDefaultFont", 12, "bold"), fill="#17365d")
         if not values:
             canvas.create_text(width / 2, 90, text="Import data to see chart", fill="#64748b")
             return
@@ -276,16 +310,16 @@ class BasketDesktopApp:
             bar_start = min(170, width * 0.4)
             bar_max = max(50, width - bar_start - 55)
             bar_width = bar_max * value / max_value
-            canvas.create_text(bar_start - 8, y + 8, text=label[:20], anchor="e", font=("Segoe UI", 8))
+            canvas.create_text(bar_start - 8, y + 8, text=label[:20], anchor="e", font=("TkDefaultFont", 8))
             canvas.create_rectangle(bar_start, y, bar_start + bar_width, y + 16, fill="#2563eb", outline="")
-            canvas.create_text(bar_start + bar_width + 5, y + 8, text=str(value), anchor="w", font=("Segoe UI", 8))
+            canvas.create_text(bar_start + bar_width + 5, y + 8, text=str(value), anchor="w", font=("TkDefaultFont", 8))
 
     @staticmethod
     def _draw_line_chart(canvas: tk.Canvas, title: str, labels: list[str], values: list[int]) -> None:
         canvas.delete("all")
         width = max(canvas.winfo_width(), 400)
         height = max(canvas.winfo_height(), 300)
-        canvas.create_text(18, 19, text=title, anchor="w", font=("Segoe UI", 12, "bold"), fill="#17365d")
+        canvas.create_text(18, 19, text=title, anchor="w", font=("TkDefaultFont", 12, "bold"), fill="#17365d")
         if not values:
             canvas.create_text(width / 2, 90, text="Import data to see chart", fill="#64748b")
             return
@@ -298,11 +332,12 @@ class BasketDesktopApp:
             points.extend((x, y))
         if len(values) > 1:
             canvas.create_line(*points, fill="#0f766e", width=3, smooth=True)
+        label_step = max(1, (len(labels) - 1 + 7) // 8)
         for index in range(len(values)):
             x, y = points[index * 2], points[index * 2 + 1]
             canvas.create_oval(x - 3, y - 3, x + 3, y + 3, fill="#0f766e", outline="")
-            if len(labels) <= 24 or index % max(1, len(labels) // 10) == 0:
-                canvas.create_text(x, bottom + 14, text=labels[index], font=("Segoe UI", 7))
+            if index % label_step == 0 or index == len(labels) - 1:
+                canvas.create_text(x, bottom + 14, text=labels[index], font=("TkDefaultFont", 7))
 
     def _refresh_dashboard(self) -> None:
         try:
@@ -346,8 +381,17 @@ class BasketDesktopApp:
         if not selected:
             return
         try:
-            cleaned = self.cleaner.clean(self.loader.load(selected))
+            rows = self.loader.load(selected)
+            cleaned = self.cleaner.clean(rows)
             stored = self.database.replace_records(cleaned.records)
+            self.database.record_import(
+                selected,
+                len(rows),
+                stored,
+                cleaned.duplicate_rows,
+                cleaned.invalid_rows,
+                cleaned.missing_rows,
+            )
             self.logger.record(
                 f"Imported {selected}: {stored} records, {cleaned.duplicate_rows} duplicates, "
                 f"{cleaned.invalid_rows} invalid, {cleaned.missing_rows} missing"
@@ -356,6 +400,7 @@ class BasketDesktopApp:
                 text=f"Imported {stored:,} rows · {cleaned.duplicate_rows:,} duplicates skipped"
             )
             self.filtered_records.clear()
+            self.algorithm.build_graph()
             self._refresh_dashboard()
             self._search()
             messagebox.showinfo(
@@ -394,8 +439,19 @@ class BasketDesktopApp:
     def _fill_tree(tree: ttk.Treeview, rows: list[dict[str, object]]) -> None:
         tree.delete(*tree.get_children())
         for row in rows:
-            values = tuple(row.values())
+            values = tuple(
+                BasketDesktopApp._format_confidence(row[column])
+                if column == "confidence"
+                else f"{float(row[column]):.2f}"
+                if column == "lift"
+                else row[column]
+                for column in tree["columns"]
+            )
             tree.insert("", "end", values=values)
+
+    @staticmethod
+    def _format_confidence(value: object) -> str:
+        return f"{float(value):.0%}"
 
     def _selected_record(self) -> tuple[int, str, str] | None:
         selection = self.records_tree.selection()
@@ -442,6 +498,7 @@ class BasketDesktopApp:
                     save_action(record)
                 self.logger.record(f"Saved basket item for member {record.member_number}")
                 dialog.destroy()
+                self.algorithm.build_graph()
                 self._refresh_dashboard()
                 self._search()
             except (ValueError, sqlite3.Error) as error:
@@ -484,10 +541,11 @@ class BasketDesktopApp:
             if not self.repository.delete_record(member, transaction_date, item):
                 raise ValueError("The record was not found.")
             self.logger.record(f"Deleted basket item for member {member}")
+            self.algorithm.build_graph()
             self._refresh_dashboard()
             self._search()
         except (ValueError, sqlite3.Error) as error:
-            self._show_error(error)
+            self._show_error(error, "Could not delete record")
 
     def _recommend(self) -> None:
         item = self.recommendation_item.get().strip()
@@ -495,12 +553,25 @@ class BasketDesktopApp:
             messagebox.showwarning("Enter an item", "Type an item description to get recommendations.", parent=self.root)
             return
         try:
-            results = AlgorithmService(self.repository).recommend(item)
+            minimum_baskets = int(self.minimum_baskets.get())
+            max_hops = int(self.max_hops.get())
+            min_edge_weight = int(self.min_edge_weight.get())
+            results = self.algorithm.recommend(
+                item,
+                ranking=self.ranking_choice.get(),
+                minimum_baskets=minimum_baskets,
+            )
+            nearby = self.algorithm.related_items(
+                item,
+                max_hops=max_hops,
+                min_weight=min_edge_weight,
+            )
             self._fill_tree(self.recommendations_tree, results)
+            self._fill_tree(self.related_items_tree, nearby)
             if not results:
                 messagebox.showinfo(
                     "No recommendations",
-                    f"No matching item was found for {item!r}. Check the spelling or import the dataset.",
+                    "There are no related items with the current settings.",
                     parent=self.root,
                 )
             self.logger.record(f"Ran item recommendations for {item}")
@@ -530,7 +601,9 @@ class BasketDesktopApp:
             count = ReportExporter.export_records(rows, path)
             self.logger.record(f"Exported {count} filtered records to {path}")
             messagebox.showinfo("Export complete", f"Saved {count:,} records to:\n{path}", parent=self.root)
-        except (ValueError, OSError, sqlite3.Error) as error:
+        except ValueError as error:
+            self._show_error(error, "Invalid export filters")
+        except (OSError, sqlite3.Error) as error:
             self._show_error(error)
 
     def _export_report(self) -> None:
@@ -566,8 +639,8 @@ class BasketDesktopApp:
         except (OSError, sqlite3.Error, ValueError) as error:
             self._show_error(error)
 
-    def _show_error(self, error: Exception) -> None:
-        messagebox.showerror("Something went wrong", str(error), parent=self.root)
+    def _show_error(self, error: Exception, title: str = "Something went wrong") -> None:
+        messagebox.showerror(title, str(error), parent=self.root)
 
     def _close(self) -> None:
         self.logger.close()

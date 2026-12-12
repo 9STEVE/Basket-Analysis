@@ -11,6 +11,7 @@ from typing import Iterable, Mapping
 
 
 REQUIRED_COLUMNS = ("Member_number", "Date", "itemDescription")
+SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
 
 @dataclass(frozen=True)
@@ -102,35 +103,35 @@ class DatabaseManager:
         self._create_schema()
 
     def _create_schema(self) -> None:
-        self.connection.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS members (
-                member_number INTEGER PRIMARY KEY
-            );
-            CREATE TABLE IF NOT EXISTS items (
-                item_id INTEGER PRIMARY KEY,
-                description TEXT NOT NULL UNIQUE COLLATE NOCASE
-            );
-            CREATE TABLE IF NOT EXISTS transactions (
-                transaction_id INTEGER PRIMARY KEY,
-                member_number INTEGER NOT NULL REFERENCES members(member_number),
-                transaction_date TEXT NOT NULL,
-                UNIQUE(member_number, transaction_date)
-            );
-            CREATE TABLE IF NOT EXISTS basket_items (
-                transaction_id INTEGER NOT NULL REFERENCES transactions(transaction_id) ON DELETE CASCADE,
-                item_id INTEGER NOT NULL REFERENCES items(item_id),
-                PRIMARY KEY(transaction_id, item_id)
-            );
-            CREATE INDEX IF NOT EXISTS idx_transactions_member
-                ON transactions(member_number);
-            CREATE INDEX IF NOT EXISTS idx_transactions_date
-                ON transactions(transaction_date);
-            CREATE INDEX IF NOT EXISTS idx_basket_items_item
-                ON basket_items(item_id);
-            """
-        )
+        self.connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
         self.connection.commit()
+
+    def record_import(
+        self,
+        source_path: str | Path,
+        source_rows: int,
+        cleaned_rows: int,
+        duplicate_rows: int,
+        invalid_rows: int,
+        missing_rows: int,
+    ) -> None:
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO import_history(
+                    source_path, source_rows, cleaned_rows,
+                    duplicate_rows, invalid_rows, missing_rows
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(source_path),
+                    source_rows,
+                    cleaned_rows,
+                    duplicate_rows,
+                    invalid_rows,
+                    missing_rows,
+                ),
+            )
 
     def replace_records(self, records: Iterable[BasketRecord]) -> int:
         """Atomically replace all imported records with the cleaned dataset."""
@@ -140,37 +141,48 @@ class DatabaseManager:
             self.connection.execute("DELETE FROM transactions")
             self.connection.execute("DELETE FROM items")
             self.connection.execute("DELETE FROM members")
-            for record in records:
-                self.connection.execute(
-                    "INSERT OR IGNORE INTO members(member_number) VALUES (?)",
-                    (record.member_number,),
+            member_numbers = {(record.member_number,) for record in records}
+            item_descriptions = {(record.item_description,) for record in records}
+            transactions = {
+                (record.member_number, record.transaction_date) for record in records
+            }
+            self.connection.executemany(
+                "INSERT OR IGNORE INTO members(member_number) VALUES (?)",
+                member_numbers,
+            )
+            self.connection.executemany(
+                "INSERT OR IGNORE INTO items(description) VALUES (?)",
+                item_descriptions,
+            )
+            self.connection.executemany(
+                """
+                INSERT OR IGNORE INTO transactions(member_number, transaction_date)
+                VALUES (?, ?)
+                """,
+                transactions,
+            )
+
+            transaction_ids = {
+                (row["member_number"], row["transaction_date"]): row["transaction_id"]
+                for row in self.connection.execute(
+                    "SELECT transaction_id, member_number, transaction_date FROM transactions"
                 )
-                self.connection.execute(
-                    "INSERT OR IGNORE INTO items(description) VALUES (?)",
-                    (record.item_description,),
+            }
+            item_ids = {
+                row["description"]: row["item_id"]
+                for row in self.connection.execute("SELECT item_id, description FROM items")
+            }
+            basket_items = {
+                (
+                    transaction_ids[(record.member_number, record.transaction_date)],
+                    item_ids[record.item_description],
                 )
-                self.connection.execute(
-                    """
-                    INSERT OR IGNORE INTO transactions(member_number, transaction_date)
-                    VALUES (?, ?)
-                    """,
-                    (record.member_number, record.transaction_date),
-                )
-                transaction_id = self.connection.execute(
-                    """
-                    SELECT transaction_id FROM transactions
-                    WHERE member_number = ? AND transaction_date = ?
-                    """,
-                    (record.member_number, record.transaction_date),
-                ).fetchone()["transaction_id"]
-                item_id = self.connection.execute(
-                    "SELECT item_id FROM items WHERE description = ?",
-                    (record.item_description,),
-                ).fetchone()["item_id"]
-                self.connection.execute(
-                    "INSERT OR IGNORE INTO basket_items(transaction_id, item_id) VALUES (?, ?)",
-                    (transaction_id, item_id),
-                )
+                for record in records
+            }
+            self.connection.executemany(
+                "INSERT OR IGNORE INTO basket_items(transaction_id, item_id) VALUES (?, ?)",
+                basket_items,
+            )
         return len(records)
 
     def close(self) -> None:
@@ -204,20 +216,30 @@ class BasketRepository:
     ) -> list[dict[str, object]]:
         if limit < 1:
             raise ValueError("Limit must be greater than zero")
+        start_date = self.normalize_date(date_from) if date_from else None
+        end_date = self.normalize_date(date_to) if date_to else None
+        if start_date and end_date and start_date > end_date:
+            raise ValueError("Start date cannot be after end date.")
         clauses: list[str] = []
         parameters: list[object] = []
         if member_number is not None:
             clauses.append("t.member_number = ?")
             parameters.append(member_number)
         if item_description:
-            clauses.append("i.description LIKE ?")
-            parameters.append(f"%{item_description.strip()}%")
-        if date_from:
+            escaped = (
+                item_description.strip()
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_")
+            )
+            clauses.append("i.description LIKE ? ESCAPE '\\'")
+            parameters.append(f"%{escaped}%")
+        if start_date:
             clauses.append("t.transaction_date >= ?")
-            parameters.append(self.normalize_date(date_from))
-        if date_to:
+            parameters.append(start_date)
+        if end_date:
             clauses.append("t.transaction_date <= ?")
-            parameters.append(self.normalize_date(date_to))
+            parameters.append(end_date)
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         parameters.append(limit)
         rows = self.connection.execute(

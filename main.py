@@ -1,9 +1,11 @@
-"""Desktop application entry point; pass --cli to use the text interface."""
+"""The GUI opens by default and --cli gives the text menu."""
 
 from __future__ import annotations
 
-import sys
+import io
 import sqlite3
+import sys
+import unittest
 from pathlib import Path
 
 from basket_system import (
@@ -33,6 +35,7 @@ class UserInterface:
         self.database = DatabaseManager(DATABASE_PATH)
         self.repository = BasketRepository(self.database)
         self.analytics = BasketAnalytics(self.database.connection, self.repository)
+        self.algorithm = AlgorithmService(self.repository)
         self.logger = ActivityLogger(ROOT / "logs" / "activity.log")
         self.loader = DataLoader()
         self.cleaner = DataCleaner()
@@ -62,6 +65,15 @@ class UserInterface:
         rows = self.loader.load(path)
         report = self.cleaner.clean(rows)
         stored = self.database.replace_records(report.records)
+        self.database.record_import(
+            path,
+            len(rows),
+            stored,
+            report.duplicate_rows,
+            report.invalid_rows,
+            report.missing_rows,
+        )
+        self.algorithm.build_graph()
         self.logger.record(
             f"Imported {path}: {stored} records, {report.duplicate_rows} duplicates, "
             f"{report.invalid_rows} invalid, {report.missing_rows} missing"
@@ -71,6 +83,38 @@ class UserInterface:
             f"Skipped: {report.duplicate_rows} exact duplicates, "
             f"{report.invalid_rows} invalid rows, {report.missing_rows} rows with missing values."
         )
+
+    def show_sql_evidence(self) -> None:
+        queries = [
+            (
+                "SELECT source_path, source_rows, cleaned_rows, duplicate_rows, "
+                "invalid_rows, missing_rows FROM import_history "
+                "ORDER BY import_id DESC LIMIT 1;",
+                "Latest import and cleaning counts",
+            ),
+            (
+                "SELECT COUNT(*) AS basket_item_records, "
+                "(SELECT COUNT(*) FROM members) AS distinct_members, "
+                "(SELECT COUNT(*) FROM items) AS distinct_items, "
+                "(SELECT COUNT(*) FROM transactions) AS member_date_baskets "
+                "FROM basket_items;",
+                "Current cleaned database totals",
+            ),
+            (
+                "SELECT i.description, COUNT(*) AS records "
+                "FROM basket_items bi JOIN items i ON i.item_id = bi.item_id "
+                "GROUP BY i.item_id ORDER BY records DESC, i.description LIMIT 1;",
+                "Most frequent cleaned item",
+            ),
+        ]
+        for sql, heading in queries:
+            print(f"\n{heading}\nSQL> {sql}")
+            row = self.database.connection.execute(sql).fetchone()
+            if row is None:
+                print("No import has been recorded. Choose option 1 to import the dataset.")
+            else:
+                print(" | ".join(f"{key}={value}" for key, value in dict(row).items()))
+        self.logger.record("Viewed SQL evidence for dataset profile")
 
     def show_summary(self) -> None:
         summary = self.analytics.summary()
@@ -117,6 +161,7 @@ class UserInterface:
             input("Item description: ").strip(),
         )
         self.repository.add_record(record)
+        self.algorithm.build_graph()
         self.logger.record(f"Added basket item for member {record.member_number}")
         print("Basket item added.")
 
@@ -130,6 +175,7 @@ class UserInterface:
             input("New item description: ").strip(),
         )
         self.repository.update_record(member, old_date, old_item, replacement)
+        self.algorithm.build_graph()
         self.logger.record(f"Updated basket item for member {member}")
         print("Basket item updated.")
 
@@ -139,19 +185,28 @@ class UserInterface:
         item = input("Item description: ").strip()
         if not self.repository.delete_record(member, transaction_date, item):
             raise ValueError("Record not found")
+        self.algorithm.build_graph()
         self.logger.record(f"Deleted basket item for member {member}")
         print("Basket item deleted.")
 
     def recommendations(self) -> None:
-        service = AlgorithmService(self.repository)
         item = input("Item to find related purchases for: ").strip()
-        results = service.recommend(item)
+        ranking = input("Rank by [lift/count] (default lift): ").strip().lower() or "lift"
+        minimum = input("Minimum shared baskets (default 5): ").strip()
+        minimum_baskets = int(minimum) if minimum else 5
+        results = self.algorithm.recommend(
+            item,
+            ranking=ranking,
+            minimum_baskets=minimum_baskets,
+        )
         if not results:
             print(f"No item graph entry found for {item!r}.")
         else:
             self._print_rows(results)
+        print("\nNearby items (bounded BFS)")
+        self._print_rows(self.algorithm.related_items(item, max_hops=2, min_weight=5))
         print("\nMost connected items")
-        self._print_rows(service.most_connected_items())
+        self._print_rows(self.algorithm.most_connected_items())
         self.logger.record(f"Ran item recommendation for {item}")
 
     def create_visuals(self) -> None:
@@ -188,6 +243,95 @@ class UserInterface:
         self.logger.record(f"Exported analytics report to {path}")
         print(f"Analytics report saved to {path}.")
 
+    def run_verification(self) -> None:
+        loader = unittest.defaultTestLoader
+        suite = loader.discover(str(ROOT / "tests"), pattern="test_*.py")
+        cases: list[unittest.TestCase] = []
+
+        def collect(test_suite: unittest.TestSuite) -> None:
+            for test in test_suite:
+                if isinstance(test, unittest.TestSuite):
+                    collect(test)
+                else:
+                    cases.append(test)
+
+        collect(suite)
+        output = io.StringIO()
+        result = unittest.TextTestRunner(stream=output, verbosity=2).run(suite)
+        failed_ids = {test.id() for test, _ in result.failures + result.errors}
+        skipped_ids = {test.id() for test, _ in result.skipped}
+        categories = [
+            (
+                "Cleaning",
+                "Mixed dates/case; duplicate, invalid and missing examples.",
+                lambda test: test.__class__.__name__ == "DataCleaningTests",
+            ),
+            (
+                "CRUD and filters",
+                "Add, filter, update and delete; verify removal.",
+                lambda test: test._testMethodName == "test_crud_and_sql_filters",
+            ),
+            (
+                "Atomic update",
+                "Duplicate target raises error and original rows remain.",
+                lambda test: test._testMethodName == "test_update_is_atomic_when_target_record_already_exists",
+            ),
+            (
+                "Graph and analytics",
+                "Lift, minimum baskets, bounded traversal, totals and basket sizes.",
+                lambda test: test._testMethodName in {
+                    "test_graph_recommendations_and_analytics",
+                    "test_lift_ranking_respects_minimum_baskets",
+                    "test_bounded_breadth_first_search",
+                },
+            ),
+            (
+                "Search and import audit",
+                "Literal %/_ search and GUI import-history recording.",
+                lambda test: test._testMethodName in {
+                    "test_percent_and_underscore_are_literal_search_characters",
+                    "test_gui_import_records_history",
+                },
+            ),
+            (
+                "Visual output",
+                "Three SVG files created and format checked.",
+                lambda test: test._testMethodName == "test_visualizations_write_three_svg_files",
+            ),
+            (
+                "Full CSV smoke",
+                "Import all rows; calculate metrics, recommendations and charts.",
+                lambda test: test._testMethodName == "test_full_csv_smoke",
+            ),
+        ]
+
+        print("\nSYSTEM VERIFICATION")
+        print(f"{'Area':<22} | {'Tested behaviour':<68} | Outcome")
+        print(f"{'-' * 22}-+-{'-' * 68}-+---------")
+        for area, behaviour, matches in categories:
+            matching_cases = [case for case in cases if matches(case)]
+            if not matching_cases:
+                outcome = "NOT RUN"
+            elif any(case.id() in failed_ids for case in matching_cases):
+                outcome = "FAIL"
+            elif any(case.id() in skipped_ids for case in matching_cases):
+                outcome = "SKIP"
+            else:
+                outcome = "PASS"
+            print(f"{area:<22} | {behaviour:<68} | {outcome}")
+
+        print(
+            f"\nTests run: {result.testsRun}; failures: {len(result.failures)}; "
+            f"errors: {len(result.errors)}; skipped: {len(result.skipped)}."
+        )
+        if not result.wasSuccessful():
+            print("\nTest details:")
+            print(output.getvalue())
+        self.logger.record(
+            f"System verification: {result.testsRun} tests, "
+            f"{len(result.failures)} failures, {len(result.errors)} errors"
+        )
+
     def run(self) -> None:
         menu = {
             "1": ("Import or refresh CSV dataset", self.import_dataset),
@@ -200,6 +344,8 @@ class UserInterface:
             "8": ("Generate three SVG charts", self.create_visuals),
             "9": ("Export filtered records to CSV", self.export_filtered),
             "10": ("Export analytics report to CSV", self.export_report),
+            "11": ("Show SQL evidence for dataset profile", self.show_sql_evidence),
+            "12": ("Run system verification checks", self.run_verification),
         }
         print("Supermarket Basket Data Management and AI-Ready Analytics System")
         print(f"SQLite database: {DATABASE_PATH}")
