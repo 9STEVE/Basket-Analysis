@@ -5,31 +5,36 @@ validating, querying, maintaining, analysing, and visualising the supermarket
 basket dataset. It uses Python's standard library, Tkinter, and SQLite; no
 third-party packages are required.
 
-## Application screenshots
+## macOS CLI and verification evidence
 
-### Dashboard
+These are genuine captures from the macOS Terminal/VS Code session. The test
+capture is an earlier 19-test run; the current source has 21 tests.
 
-![Dashboard with dataset summary and monthly activity](screenshots/dashboard.png)
+### CLI menu and verification
 
-### Basket records
+![macOS CLI menu and system verification](screenshots/mac-cli-verification.png)
 
-![Basket records with search filters and results](screenshots/Basket%20Records.png)
+### Earlier macOS test run
 
-### Item insights
+![Earlier macOS run with 19 passing tests](screenshots/mac-test-run-19.png)
 
-![Item recommendations and related items](screenshots/item%20insights.png)
+### Earlier macOS Python environment
 
-### Reports and exports
+![Historical macOS Terminal capture showing Python 3.13.9](screenshots/mac-python-version.png)
 
-![Reports and exports](screenshots/reports%20and%20exports.png)
+### Historical macOS workspace capture
+
+![Historical macOS VS Code workspace and terminal capture](screenshots/mac-workspace-environment-historical.png)
+
+This capture includes an earlier README view and is retained as historical
+context; the current tested Python version is 3.11.3.
 
 ## Project structure
 
 ```text
-UKPROJECT/
+FINAL PROJECT/
 ├── main.py
 ├── README.md
-├── Start_Supermarket_App.bat
 ├── Start_Supermarket_App.command
 ├── Supermarket_dataset_PAI.csv
 ├── basket_system/
@@ -53,7 +58,8 @@ log are in `data/` and `logs/`. `screenshots/` is reserved for project screensho
 
 ## Prerequisites
 
-- Python 3.10 or later. Tested on macOS with Python 3.13.5.
+- Python 3.10 or later. Tested on macOS with Python 3.11.3; the macOS
+  release is not recorded.
 - Tkinter/Tcl-Tk enabled for the desktop GUI. Python distributions from
   python.org include Tkinter on macOS.
 - No additional Python packages are needed.
@@ -66,15 +72,15 @@ python3 --version
 python3 -c "import sqlite3, tkinter; print('SQLite and Tkinter are available')"
 ```
 
-If Python 3.13 was installed with Homebrew, install the matching Tkinter
+If Python 3.11 was installed with Homebrew, install the matching Tkinter
 package and verify it:
 
 ```bash
-brew install python-tk@3.13
+brew install python-tk@3.11
 python3 -c "import tkinter; print(tkinter.TkVersion)"
 ```
 
-If Tkinter is still unavailable, install Python 3.13 from python.org, which
+If Tkinter is still unavailable, install Python 3.11 from python.org, which
 includes a Tk-capable installation for macOS.
 
 The CLI and unit tests require only Python and SQLite.
@@ -94,7 +100,7 @@ To run the command-line interface instead:
 python3 main.py --cli
 ```
 
-On Windows, `python main.py` and `Start_Supermarket_App.bat` remain available.
+On Windows, run `python main.py`.
 
 Import the dataset from the GUI's **Dashboard** using **Import / refresh
 dataset**, or choose option **1** in the CLI. The default CSV is

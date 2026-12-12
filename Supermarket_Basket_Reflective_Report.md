@@ -1,525 +1,276 @@
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
+# Supermarket Basket Data Management and AI-Ready Analytics System
 
-#### **Supermarket Basket Data Management and AI-Ready Analytics System** 
+## Reflective report
 
-Student: ____________________ 
+**Student ID:**  
+**Programme:**  
+**Module code:** WM9QF-15  
+**Submission date:** 12 December 2026  
+**Word count:** 3,000, including references and appendices
 
-Programme: ____________________ 
+<!-- pagebreak -->
 
-Submission date: 10 December 2026 
+# Contents
 
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 1 
+1. Project overview  
+2. Requirements and design  
+3. Data preparation and database  
+4. Algorithms and analytics  
+5. Testing and debugging  
+6. External tools and AI use  
+7. Critical reflection  
+8. Conclusion  
+9. References  
+10. Appendices A–D
 
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
+## List of Figures
 
-#### **Table of Contents** 
+Figure 1: End-to-end system architecture  
+Figure 2: Normalized database schema  
+Figure 3: Whole milk leads with 2,363 baskets  
+Figure 4: Monthly activity peaked at 711 baskets in May 2014  
+Figure 5: Two-item baskets account for 10,012 baskets (66.9%)  
+Figure 6: Historical macOS run: 19 tests passed in 0.898 seconds  
+Figure 7: CLI menu and system verification on macOS  
+Figure 8: macOS environment showing Python 3.13.9
 
-|Table of Contents.................................................................................................................1|
-|---|
-|List of Figures......................................................................................................................2|
-|List of Tables....................................................................................................................... 2|
-|Project Overview.................................................................................................................2|
-|Requirement Analysis..........................................................................................................3|
-|Software Design and Implementation.................................................................................4|
-|Architecture and responsibilities......................................................................................4|
-|Dataset Preparation and Database Design........................................................................5|
-|Data Structures and Algorithms...........................................................................................6|
-|Analytics, Visualisation and AI Relevance.........................................................................6|
-|Testing and Debugging........................................................................................................8|
-|External Tools, Libraries and AI Use................................................................................10|
-|Critical Reflection and Future Improvements...................................................................10|
-|Conclusion......................................................................................................................... 10|
-|References..........................................................................................................................11|
-|Appendix A: AI Declaration..............................................................................................11|
-|Appendix B: GitHub Repository and Mac Run Instructions.............................................12|
-|Appendix C: Visual Evidence...........................................................................................12|
-|Appendix K: Test Evidence...............................................................................................18|
+## List of Tables
 
+Table 1: Dataset profile and headline findings  
+Table 2: Requirement traceability  
+Table 3: Main component responsibilities  
+Table 4: Verification results  
+Table A1: AI-use declaration  
+Table D1: Test coverage and run context
 
+<!-- pagebreak -->
 
-|**List of Figures**|
-|---|
-|Figure 1: End-to-end system architecture............................................................................3|
-|Figure 2: Normalized database schema...............................................................................5|
-|Figure 3: Whole milk leads with 2,363 baskets...................................................................7|
-|Figure 4: Monthly activity peaked at 711 baskets in May 2014..........................................7|
-|Figure 5: Two-item baskets account for 66.9% of baskets..................................................8|
-|Figure 6: Automated test run showing 19 passing tests......................................................9|
-|Figure 7: Corrected entity relationship diagram................................................................13|
-|Figure 8: Dashboard tab.....................................................................................................13|
-|Figure 9: Basket records tab..............................................................................................14|
-|Figure 10: Item insights tab...............................................................................................14|
-|Figure 11: Reports & exports tab.......................................................................................15|
-|Figure 12: Most purchased items.......................................................................................15|
-|Figure 13: Monthly basket activity....................................................................................16|
-|Figure 14: Basket size distribution....................................................................................16|
+# 1. Project overview
 
+This project turns a three-column supermarket export into cleaned basket records, SQL summaries, recommendations, charts and CSV reports. The command-line interface (CLI) is the core assessment interface: its menu supports importing, analysis, filtering, CRUD, recommendations, exports, SQL evidence and verification. The Tkinter desktop GUI is supplementary.
 
+The source is Dedhia’s (2020) supermarket transaction dataset. It contains member number, date and item description, but no receipt identifier, quantity or time. Consequently, a basket is defined as one member/date pair. This limitation affects what the analysis can establish and is treated as a data assumption, not a fact about real-world visits.
 
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 2 
+**Table 1: Dataset profile and headline findings**
 
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
+| Measure | Result | Interpretation |
+|---|---:|---|
+| Input and cleaned rows | 38,765; 38,006 | 759 exact repeated records were removed; no invalid or missing rows were reported. |
+| Members, items and baskets | 3,898; 167; 14,963 | A compact relational dataset suitable for local analysis. |
+| Leading item | Whole milk in 2,363 baskets | Frequency is a useful baseline, but popularity alone can dominate recommendations. |
+| Two-item baskets | 10,012 (66.9%) | Pair-level analysis is relevant; the chart title rounds this share to 67%. |
 
-|Figure 15: unittest output...................................................................................................17|
-|---|
-|Figure 16: Activity log excerpt..........................................................................................17|
-|Figure 17: CLI menu.........................................................................................................18|
-|Figure 15: unittest output...................................................................................................18|
+The system separates loading, cleaning, storage, retrieval, analytics, graph processing and presentation. Figure 1 shows how those responsibilities connect.
 
+![End-to-end architecture diagram](reports/end%20to%20end%20system%20architecture.png)
 
+**Figure 1: End-to-end system architecture**
 
-#### **List of Tables** 
+# 2. Requirements and design
 
-|Table 1: Three headline findings.........................................................................................2|
-|---|
-|Table 2: Requirement traceability.......................................................................................3|
-|Table 4: Main component responsibilities...........................................................................4|
-|Table 5: Algorithm comparison...........................................................................................6|
-|Table 6: Selected verification cases.....................................................................................8|
+Requirements cover CSV import, record inspection and maintenance, co-purchase analysis and exports. Reliability requires input validation, database integrity, actionable errors and testable calculations. ISO/IEC 25010 frames functional suitability, reliability and maintainability as quality concerns (ISO/IEC, 2023).
 
+**Table 2: Requirement traceability**
 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 3 
-
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
-
-#### **Project Overview** 
-
-This report evaluates a Python application that converts a three-column supermarket transaction export into cleaned, queryable basket data. It provides relational summaries, item co-occurrence analysis, customer activity exploration, CRUD operations, visualisations and exports. The application supports both operational basket review and AI-ready preparation through consistent item names, stable member/date basket keys and explicit analytical measures. 
-
-The application runs on macOS and Windows; relative paths and Tkinter keep it portable. 
-
-The project addresses a supermarket scenario in which staff need to understand transactions and purchasing patterns. It connects a simple source to totals, customer activity, item relationships and exportable records. 
-
-**Table 1: Three headline findings** 
-
-|**Finding**|**Evidence**|**Interpretation**|
+| Requirement | Implementation | Evidence |
 |---|---|---|
-|Whole milk is the leading<br>item|2,363 baskets|Frequency alone makes it a<br>useful baseline, but it can<br>dominate<br>count-ranked<br>recommendations.|
-|Two-item<br>baskets<br>dominate|10,012 of 14,963 baskets<br>(66.9%)|The data is mostly pair-<br>like, which supports a<br>compact basket model.|
-|Lift changes sausage<br>recommendations|Count: whole milk; lift:<br>rum, meat spreads, spices|Lift reduces popularity bias<br>and surfaces rarer, more<br>specific associations.|
+| Import and clean CSV rows | Header checks, normalized dates and names, duplicate and rejection counts | Full-dataset test and import history |
+| Inspect records and summaries | Parameterized filters and SQL aggregates | CLI options 2, 3 and 11 |
+| Maintain records safely | Transactional add, update and delete operations | CLI options 4–6 and CRUD tests |
+| Explain related items | Co-occurrence graph, count/lift ranking and bounded traversal | CLI option 7 and graph tests |
+| Present and export findings | Three SVG charts and CSV exports | CLI options 8–10 |
+| Verify behavior | Standard-library unit and dataset smoke tests | CLI option 12 and Figure 6 |
 
+The architecture uses `main.py` as the CLI entry point and divides the core work among loader/cleaner, database/repository, analytics, graph and presentation services. The GUI reuses these services rather than duplicating business rules. This layered arrangement keeps data preparation and calculations available to both interfaces.
 
+![Normalized relational schema](reports/figure_2_database_schema.png)
 
-The architecture separates ingestion, cleaning, persistence, retrieval, analytics and presentation. Figure 1 shows the flow from CSV to user-facing outputs. 
+**Figure 2: Normalized database schema**
 
-## Figure 1: End-to-end system architecture 
+**Table 3: Main component responsibilities**
 
-
-
-<!-- Start of picture text -->
-CSV dataset SQLite database Python services Graph algorithm User output<br>DataLoader / Cleaner 4 relational tables Repository/Analytics Co-occurrence / ranks GUI/CSV/SVG<br><!-- End of picture text -->
-
-**Figure 1: End-to-end system architecture** 
-
-The central design decision is to preserve the basket as a member/date group rather than treating each row independently. This is consistent with the use of a transaction key and a basket-item junction table. 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 4 
-
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
-
-#### **Requirement Analysis** 
-
-Requirements became observable acceptance conditions. Importing must report retained and rejected rows, filtering must preserve date limits, CRUD operations must maintain consistency, and the algorithm must return supported relationships. Usability, maintainability, efficiency, reliability, scalability, error handling and readability were therefore tested through clear interfaces, modular code, constraints and repeatable tests. 
-
-Functional requirements include loading, cleaning, SQL querying, filtering, CRUD, visualisation, analysis and exporting. Validation, parameterised queries, transaction-safe updates and clear errors support reliability and usability. 
-
-**Table 2: Requirement traceability** 
-
-|**Brief area**|**Requirement**|**Acceptance evidence**|
+| Component | Responsibility | Observable result |
 |---|---|---|
-|Data import|Load the named CSV,<br>validate headers and clean<br>invalid, missing and<br>duplicate rows (Albert and<br>Rizzo,2024).|38,765 source rows; 38,006<br>retained; 759 duplicates; 0<br>invalid; 0 missing.|
-|Database|Store normalized basket<br>data<br>with<br>integrity<br>constraints.|Four core tables, foreign<br>keys, unique member/date<br>and item constraints.|
-|CRUD|Add, edit, delete and<br>confirm destructive actions<br>(Srivastava and Guided,<br>2023).|Atomic update test and<br>delete confirmation in the<br>GUI.|
-|Analytics|Provide summaries, ranked<br>pairs, recommendations<br>and traversal.|CLI option 2 and Item<br>insights tab; lift and<br>bounded BFS outputs.|
-|Visualisation|Produce readable charts<br>and exports.|Three regenerated SVG<br>charts; CSV exports.|
-|Testing|Provide<br>repeatable<br>automated checks.|19 passing unittest cases,<br>including<br>full-dataset<br>smoke coverage.|
-|Mac usability|Run from Terminal with<br>standard Python tooling.|README<br>macOS<br>instructions<br>and<br>TkDefaultFont styling.|
+| DataLoader / DataCleaner | Validate CSV columns and normalize source rows | Cleaning counts and canonical records |
+| DatabaseManager | Create schema and manage SQLite connection | Five related tables and constraints |
+| BasketRepository | Parameterized queries and transactional CRUD | Filtered rows and safe updates |
+| BasketAnalytics | Aggregate baskets, items and activity in SQL | Counts, monthly totals and pairs |
+| AlgorithmService | Build the co-occurrence graph and rank paths | Recommendations and bounded BFS |
+| UserInterface / presentation | Run CLI workflows, export CSV and SVG | Menu actions, evidence and output files |
 
+# 3. Data preparation and database
 
+The loader requires `Member_number`, `Date` and `itemDescription`. The cleaner normalizes supported date formats, trims and case-folds item names, and reports missing, invalid and duplicate rows. CSV reading uses Python’s standard module (Python Software Foundation, 2022a); data-centric AI emphasizes the importance of data quality and documented preparation (Whang et al., 2023).
 
-MoSCoW prioritisation treated import, persistence, CRUD, search and analysis as Must-have features; charts, logging and exports as Should-have features; and forecasting or live inventory integration as future Could-have work. 
+This order matters: trimming and case-folding happen before uniqueness checks, so cosmetic spelling variants do not inflate item counts. Import-history rows retain each source path and cleaning totals for later comparison.
 
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 5 
+The source has no transaction-line identifier. Exact repeated member/date/item rows are therefore treated as duplicate input, not separate purchases. This is a declared assumption: the source cannot distinguish duplicated records from repeated identical items within one visit. Likewise, grouping on member/date may merge multiple same-day visits. Better source data would include a receipt identifier, item quantity and timestamp.
 
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
+The database stores members, items, transactions, basket_items and import_history. The normalized relationships use keys, checks, uniqueness and indexes. The unique member/date constraint already supports those lookups, so a redundant index was removed. Import history records source and cleaning counts. Python’s `sqlite3` interface connects to SQLite (Python Software Foundation, 2022d); the official release notes document the engine’s version history (SQLite, 2022).
 
-#### **Software Design and Implementation** 
+The repository performs CRUD transactionally; a conflicting update fails without losing the original row. Bound SQL parameters protect queries, and `%`/`_` are literal in item searches. File paths use Python’s path utilities (Python Software Foundation, 2022c).
 
-#### **Architecture and responsibilities Table 3: Main component responsibilities** 
+The composite key on transaction/item also prevents a repeated item row in the same basket; foreign-key cascades remove its links when a parent is deleted. This trades the source’s lack of quantity for a simple binary item-presence model.
 
-The components follow a clear flow: the loader reads the CSV, the cleaner creates validated records, and DatabaseManager applies the schema before BasketRepository writes them. Analytics and AlgorithmService query the stored data, while the GUI and CLI present results (Gupta and Sharma, 2023). This separation permits calculation testing without a window and allows a future interface to reuse the same services. 
+# 4. Algorithms and analytics
 
-|**Component**|**Responsibility**||**Key evidence**||
-|---|---|---|---|---|
-|main.py|CLI entry point<br>verification table.|and|Options 1–12.||
-|DataLoader / DataCleaner|CSV validation, date<br>normalization<br>deduplication(Bi et<br>2023).|/item<br>and<br>al.,|Cleaning report.||
-|DatabaseManager|Schema,<br>constr<br>import<br>history<br>transactions (Malakar,<br>and Kumar,2025).|aints,<br>and<br>Roy|schema.sql and<br>tables.|SQLite|
-|BasketRepository|Parameterized search<br>transactional CRUD.|and|Escaped LIKE and<br>update.|atomic|
-|BasketAnalytics|SQL summaries and<br>pairs.|top|Heap-based top-<br>selection.|k pair|
-|AlgorithmService|Weighted graph,<br>rankingand bounded B|lift<br>FS.|Sausage<br>and<br>outputs.|yogurt|
-|BasketDesktopApp|Tkinter GUI and g<br>reuse.|raph|Four tabs and impo|rt audit.|
-|VisualisationService<br>/<br>ReportExporter|SVG/CSV outputs<br>finding-led titles.|and|Three regenerated c|harts.|
+Each basket contributes an undirected edge for every distinct item pair, weighted by shared-basket count. Recommendations rank by count or lift:
 
+`lift(A, B) = baskets(A and B) × total baskets / (baskets(A) × baskets(B))`
 
+Lift compares co-occurrence with independent frequency; values above one indicate positive association, not causation. This follows association-rule methods (Amolochitis, 2022; Kaushik et al., 2023), applied to retail baskets (Idris et al., 2022).
 
-The classes apply object-oriented separation of concerns. DataLoader and DataCleaner handle input; DatabaseManager and BasketRepository manage persistence and CRUD; BasketAnalytics produces summaries; AlgorithmService owns graph analysis; and presentation classes manage charts, exports and interfaces (Ylitalo, 2025). Each class has a focused responsibility and communicates through explicit objects and methods. This organisation supports reuse, focused testing, maintenance and extension, while a stable repository interface would allow a future AI module to use the same cleaned data without depending on Tkinter. 
+The graph is rebuilt after import and each successful CLI mutation. A bounded `heapq` selects top recommendations (Python Software Foundation, 2022b). Breadth-first search (BFS) observes hop and edge-weight limits. For basket sizes `kᵢ`, construction is `O(Σkᵢ²)`; storage and worst-case traversal are `O(V + E)`.
 
-#### **Dataset Preparation and Database Design** 
+Recommendation confidence is shared baskets divided by baskets containing the queried item, formatted to one decimal place. It describes conditional co-purchase frequency; it is not the probability that a shopper will buy the suggested product.
 
-The loader requires Member_number, Date and itemDescription. The cleaner accepts DD-MMYYYY, YYYY-MM-DD and DD/MM/YYYY, stores canonical ISO dates, collapses whitespace and case-folds item descriptions. Missing values, invalid dates and exact duplicates are counted separately. 
+CLI options 2 and 7 show summaries and related items; options 8–10 generate SVG charts and CSV exports. Whole milk leads with 2,363 baskets, monthly activity peaks at 711 in May 2014, and 10,012 baskets contain two items. Figure 5 rounds 66.9% to 67%. These are descriptive, not predictive, findings.
 
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 6 
+Visual analytics is task-dependent; a survey of image/video analytics offers broader context for matching representation to task (Afzal et al., 2023). Design can affect viewer responses (Lan et al., 2022). Here, titles state findings, bars compare counts and a line shows monthly change.
 
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
+![Most frequently purchased items](reports/figure3_top_item_frequency.png)
 
-The duplicate rule is explicit because the source has no receipt identifier or quantity: repeated member/date/item rows are treated as duplicate records rather than separate purchases. 
+**Figure 3: Whole milk leads with 2,363 baskets**
 
-The normalized schema has members, items, transactions and basket_items, plus import_history. transactions uses a unique (member_number, transaction_date) key, so a separate member index is redundant. SQLite's query planner uses the covering unique index for member searches, and the redundant idx_transactions_member index was removed. 
+![Monthly basket activity](reports/figure4_monthly_activity.png)
 
-The normalized schema stores members and items once, uses transactions for member/date baskets, and connects them through basket_items. Import history records source counts and distinguishes loaded data from rejected rows. 
+**Figure 4: Monthly activity peaked at 711 baskets in May 2014**
 
-CRUD is implemented through BasketRepository. Add and delete operations update basket-item rows transactionally, while update removes the original row and inserts the replacement in the same SQLite transaction. Duplicate targets raise an error and leave the original data unchanged. Searches combine member, item and inclusive date filters with parameterised SQL. 
+![Basket-size distribution](reports/figure5_basket_sizes.png)
 
-CHECK constraints enforce positive member numbers, trimmed non-empty item names, ISO-valid dates and non-negative import counts. Foreign keys use ON DELETE CASCADE for basket items. The schema is kept in basket_system/schema.sql for readability and repeatability. 
+**Figure 5: Two-item baskets account for 10,012 baskets (66.9%)**
 
-# Figure 2: Normalized database schema 
+# 5. Testing and debugging
 
+Tests cover normalization, duplicate handling, rejected input, SQL filters, atomic updates, recommendations, minimum support, BFS bounds, import audit, charts and a full-dataset smoke test. The standard-library `unittest` framework runs the suite (Python Software Foundation, 2022f). The current Windows run used Python 3.12.10: 21 tests passed in 4.361 seconds. This is separate from the historical Mac capture in Figure 6, which shows 19 tests passing in 0.898 seconds. The Mac capture predates two additional tests; it is not presented as the current suite result.
 
+Tests use separate temporary databases for isolation.
 
-<!-- Start of picture text -->
-transactions<br>members PK transaction_id items<br>FK member_number<br>PK member_number PK item_id<br>transaction_date<br>description<br>UNIQUE(member, date)<br>UNIQUE(item_id)<br>basket_items<br>PK(transaction_id,item_id)<br>FK transaction_id<br>FK item_id<br><!-- End of picture text -->
+The first schema test exposed a duplicated `NOT` token that prevented table creation. I reproduced the failure against an in-memory SQLite database, corrected `schema.sql`, and reran the suite. A lift-ranking fixture initially gave two candidates equal lift; replacing it with a discriminating fixture made the intended behavior testable. Later, a manual CLI check showed recommendations could become stale after CRUD because the graph was built only at load time. Rebuilding it after each successful mutation fixed the root cause. These failures led to targeted regression tests rather than relying only on a successful launch.
 
-**Figure 2: Normalized database schema** 
+The test module protects the GUI import: when Tkinter is unavailable, the two GUI-specific cases skip while data, SQL and CLI tests still run.
 
-#### **Data Structures and Algorithms** 
+**Table 4: Verification results**
 
-The selected structure is an undirected weighted adjacency map. Each item is a vertex and each edge records the number of distinct baskets containing both items. This representation is appropriate because basket relationships are sparse, pairwise and unordered; adjacency lookup supports immediate 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 7 
-
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
-
-neighbour inspection without scanning every item pair. Building the graph takes O(sum(k_i^2)) time for basket sizes k_i and O(V + E) storage. 
-
-The graph preserves relationships rather than reducing data to item frequencies. Its adjacency map provides direct neighbour lookup, and edge weights support explainable ranking. Larger data may require partitioning or an external graph store. 
-
-Recommendation ranking uses lift: 
-
-<mark>lift(A, B) = co_baskets(A, B) × total_baskets / (baskets(A) × baskets(B))</mark> 
-
-Lift ranking evaluates each neighbour using co_baskets(A,B) x total_baskets / (baskets(A) x baskets(B)). A value above one indicates a positive association relative to item popularity. The implementation first applies a minimum shared-basket threshold, then uses a bounded heap to select the top k candidates in O(d log k), where d is the queried item's degree. Count ranking is retained as a simpler comparison. 
-
-The bounded breadth-first search uses a queue, records distances and visits only edges above the configured weight (Biju et al., 2025). It produces nearby items ordered by hops and edge strength. Its worst-case traversal is O(V + E), but the hop limit and result cap make the practical search bounded. The default two-hop search returns 25 items rather than the full 167-item component. 
-
-#### **Analytics, Visualisation and AI Relevance** 
-
-The analytics layer produces totals, frequent and least-frequent items, active members, daily/monthly activity, basket-size distribution and top pairs. The 10,012 two-item baskets are 66.9% of all baskets. Whole milk appears in 2,363 baskets, and the top pair is other vegetables with whole milk at 222 baskets. 
-
-Chart titles state findings rather than generic labels (Li et al., 2026). The top-item chart explains that whole milk leads, the monthly chart names the peak month, and the basket-size chart states the twoitem share. This makes the visual evidence self-contained for a reader. 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 8 
-
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
-
-
-
-<!-- Start of picture text -->
-Whole Milk leads with 2,363 baskets<br>2,363<br>whole milk 2,363<br>1,772<br>other vegetables 1,827<br>rolls/buns 1,646<br>1,182<br>soda 1,453<br>591<br>yogurt 1,285<br><!-- End of picture text -->
-
-**Figure 3: Whole milk leads with 2,363 baskets** 
-
-**Figure 4: Monthly activity peaked at 711 baskets in May 2014** 
-
-
-
-<!-- Start of picture text -->
-Monthly activity peaked at 711 baskets (2014-05)<br>711<br>533<br>356<br>178<br>2014-01 2014-04 2014-07 2014-10 2015-01 2015-04 2015-07 2015-10 2015-12<br><!-- End of picture text -->
-
-**Figure 5: Two-item baskets account for 66.9% of baskets** 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 9 
-
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
-
-The findings are descriptive rather than causal. High lift shows stronger-than-expected co-occurrence without proving causation. The monthly peak may reflect coverage or seasonality, and absent demographics and timestamps limit interpretation. 
-
-The cleaned entities and stable basket keys could support association-rule mining, customer segmentation, recommendation systems, intelligent dashboards and automated retail decision support. A recommendation model should be evaluated on held-out baskets against a popularity baseline using precision@k, recall@k and coverage. Segmentation would require additional customer attributes, while production decision support would also need confidence intervals, business constraints and privacy controls. 
-
-#### **Testing and Debugging** 
-
-Testing used unit, integration and full-dataset checks. Temporary databases protected live data. Tests covered cleaning, wildcard searches, constraints, CRUD, failed updates, empty datasets, lift, support thresholds and bounded traversal. The full smoke test processed all 38,765 source rows and confirmed the expected totals, giving confidence in both normal and failure behaviour. 
-
-#### **Table 4: Selected verification cases** 
-
-ataCleaningTests.test_non_positive_member_numbers_are_rejected) ok 
-
-test_normalizes_dates_and_item_names_and_removes_exact_duplicates( test_basket_system.DataCleaningTests.test_normalizes_dates_and_item _names_and_removes_exact_duplicates) ... ok test_full_csv_smoke (test_basket_system.FullDatasetSmokeTests.test_ full_csv_smoke) ... ok 
-
-Ran 19 tests in 9.069s 
-
-OK 
-
-#### **Figure 6: Automated test run showing 19 passing tests** 
-
-AI assistance was a productivity aid, not an authority. Proposed changes were reviewed against source code, compiled, tested and checked in the application. Numerical claims came from SQL or assertions, and generated text was verified before inclusion. This keeps the author responsible for decisions and preserves academic integrity. 
-
-|**Area**|**Test**|**Observed result**|
+| Area | Verification | Result |
 |---|---|---|
-|Cleaning|Mixed<br>dates,<br>case,<br>duplicates, invalid and<br>missingrows|PASS|
-|Search|Literal % and_characters|PASS|
-|Database|Redundant member index<br>absent|PASS|
-|Algorithms|Lift differs from count and<br>minimum support filters|<sup>PASS</sup>|
+| Cleaning | Mixed date formats, case, duplicates and invalid input | Pass |
+| Database | Constraints, filters and atomic conflict handling | Pass |
+| Algorithms | Lift ranking, minimum shared baskets and bounded BFS | Pass |
+| Interface state | Graph refresh after successful CLI mutations | Pass |
+| Visual output | Three SVG charts and expected labels | Pass |
+| Full source | Clean and summarize all 38,765 input rows | Pass |
 
+![Historical Mac test and CLI verification capture](screenshots/mac-test-run-19.png)
 
+**Figure 6: Historical macOS run: 19 tests passed in 0.898 seconds**
 
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 10 
+# 6. External tools and AI use
 
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
+The application uses Python’s standard library: `csv`, `heapq`, `pathlib`, `sqlite3`, `tkinter` and `unittest` (Python Software Foundation, 2022a–f). The CLI is the core interface; Tkinter is supplementary and requires a Tk-enabled Python installation (Python Software Foundation, 2022e). No external charting or graph packages are required. The dated Python documentation cited here is for the 3.11 standard library, released in 2022; the captured Mac environment used Python 3.13.9.
 
-|**Area**|**Test**|**Observed result**|
+The Copilot SDK assistant supported code edits, test suggestions and report drafting. I reviewed suggestions against the source, database output and tests; I remain responsible for the selected requirements, interpretation and final text. Appendix A records this use. The tool did not replace testing or serve as evidence for the numerical findings.
+
+# 7. Critical reflection
+
+At the start, I treated the task mainly as importing a CSV and producing charts. The most difficult decision was defining a basket from only member, date and item fields. I initially wanted to describe each member/date group as a visit, but the file has no receipt identifier or time. I learned to separate what the data can show from what I would like it to show. I now state the grouping and duplicate rules as assumptions and would request receipt-level data before making claims about individual visits or quantities.
+
+I learned that SQL design affects later analysis, not just storage. Normalizing members and items reduced repeated text; the transaction and basket-item relationship made co-occurrence queries possible; constraints and transactions protected edits. I also learned to inspect query plans before adding indexes: the unique member/date key already supported the lookup, so an extra index would have duplicated work. The import-history table made cleaning counts auditable instead of leaving them only in a terminal message.
+
+The graph work changed how I interpret recommendations. Ranking by raw count favored popular whole milk. Lift gave a different view by comparing a pair’s frequency with each item’s individual frequency. Implementing BFS taught me to set useful bounds rather than expose an unbounded traversal. I also learned that derived data has a lifecycle: when CLI CRUD changes records, the in-memory graph must be rebuilt. A manual reproduction exposed this stale-state defect, and a regression check made the fix durable.
+
+I would test earlier and keep small, discriminating fixtures from the beginning. The equal-lift fixture taught me that a test can pass while failing to distinguish the intended algorithms. I would also choose and document the CLI as the primary assessed interface earlier, then treat the GUI as optional enhancement. This would focus evidence on the menu and make the test workflow less dependent on Tkinter availability. Finally, I would add source-data validation for receipt identifiers and quantity, and evaluate recommendations on a later time period before describing them as useful to shoppers. Debugging shifted my approach from polishing visible features to checking assumptions, reproducing failures and verifying each fix.
+
+# 8. Conclusion
+
+The project delivers a usable CLI-led basket system with a supplementary GUI, normalized SQLite storage, transparent cleaning, transactional maintenance, co-occurrence analysis and repeatable exports. Testing found and corrected defects in schema creation, fixture design and graph refresh. Its main limitation is source-data ambiguity. The work is a foundation for future AI analysis, not a trained or validated predictive model.
+
+# 9. References
+
+The list contains 15 sources: 14 published or issued in 2022–2023 and the 2020 dataset attribution. Access dates are consistent with the submission date.
+
+Afzal, S., Ghani, S., Hittawe, M.M., Rashid, S.F., Knio, O., Hadwiger, M. and Hoteit, I. (2023) ‘Visualization and visual analytics approaches for image and video datasets: A survey’, *ACM Transactions on Interactive Intelligent Systems*, 13(1), pp. 1–41. Available at: https://doi.org/10.1145/3576935 [Accessed 12 December 2026].
+
+Amolochitis, E. (2022) ‘Quantitative association rules mining’, in *Algorithms and applications for academic search, recommendation and quantitative association rule mining*. New York: River Publishers, pp. 77–100. Available at: https://doi.org/10.1201/9781003337140-4 [Accessed 12 December 2026].
+
+Dedhia, H. (2020) *Groceries dataset* [Dataset]. Kaggle. Available at: https://www.kaggle.com/datasets/heeraldedhia/groceries-dataset [Accessed 12 December 2026].
+
+Idris, A.I., Sampetoding, E.A.M., Ardhana, V.Y.P., Maritsa, I., Sakri, A., Ruslan, H. and Manapa, E.S. (2022) ‘Comparison of Apriori, Apriori-TID and FP-Growth algorithms in market basket analysis at grocery stores’, *The IJICS (International Journal of Informatics and Computer Science)*, 6(2), pp. 107–112. Available at: https://doi.org/10.30865/ijics.v6i2.4535 [Accessed 12 December 2026].
+
+ISO/IEC (2023) *ISO/IEC 25010:2023 Systems and software quality models*. Available at: https://www.iso.org/standard/78176.html [Accessed 12 December 2026].
+
+Kaushik, M., Sharma, R., Fister, I. and Draheim, D. (2023) ‘Numerical association rule mining: A systematic literature review’, *arXiv*, arXiv:2307.00662. Available at: https://arxiv.org/abs/2307.00662 [Accessed 12 December 2026].
+
+Lan, X., Wu, Y., Chen, Q. and Cao, N. (2022) ‘The chart excites me! Exploring how data visualization design influences affective arousal’, *arXiv*, arXiv:2211.03296. Available at: https://arxiv.org/abs/2211.03296 [Accessed 12 December 2026].
+
+Python Software Foundation (2022a) ‘csv — CSV file reading and writing’, *Python 3.11.0 documentation*. Available at: https://docs.python.org/3.11/library/csv.html [Accessed 12 December 2026].
+
+Python Software Foundation (2022b) ‘heapq — Heap queue algorithm’, *Python 3.11.0 documentation*. Available at: https://docs.python.org/3.11/library/heapq.html [Accessed 12 December 2026].
+
+Python Software Foundation (2022c) ‘pathlib — Object-oriented filesystem paths’, *Python 3.11.0 documentation*. Available at: https://docs.python.org/3.11/library/pathlib.html [Accessed 12 December 2026].
+
+Python Software Foundation (2022d) ‘sqlite3 — DB-API 2.0 interface for SQLite databases’, *Python 3.11.0 documentation*. Available at: https://docs.python.org/3.11/library/sqlite3.html [Accessed 12 December 2026].
+
+Python Software Foundation (2022e) ‘tkinter — Python interface to Tcl/Tk’, *Python 3.11.0 documentation*. Available at: https://docs.python.org/3.11/library/tkinter.html [Accessed 12 December 2026].
+
+Python Software Foundation (2022f) ‘unittest — Unit testing framework’, *Python 3.11.0 documentation*. Available at: https://docs.python.org/3.11/library/unittest.html [Accessed 12 December 2026].
+
+SQLite (2022) *SQLite 3.40.0 release notes*. Available at: https://www.sqlite.org/releaselog/3_40_0.html [Accessed 12 December 2026].
+
+Whang, S.E., Roh, Y., Song, H. and Lee, J.-G. (2023) ‘Data collection and quality challenges in deep learning: A data-centric AI perspective’, *The VLDB Journal*, 32(4), pp. 791–813. Available at: https://doi.org/10.1007/s00778-022-00775-9 [Accessed 12 December 2026].
+
+<!-- pagebreak -->
+
+# Appendix A: AI-use declaration
+
+The declaration records how assistance was used and how the work was checked.
+
+**Table A1: AI-use declaration**
+
+| Date | Tool and task | Verification and responsibility |
 |---|---|---|
-||results||
-|Traversal|max_hops and min_weight<br>limit output|PASS|
-|GUI|Import records history|PASS|
-|Full dataset|38,765 → 38,006; 14,963<br>baskets;167 items|PASS|
+| 12 December 2026 | Copilot SDK in VS Code: coding assistance, test suggestions and report drafting | I checked changes against source, tests and database results; I selected and edited the final content. |
 
+# Appendix B: Repository and Mac run instructions
 
+The project repository is `https://github.com/9STEVE/Basket-Analysis`. Its runtime files include `main.py`, `Start_Supermarket_App.command`, `Supermarket_dataset_PAI.csv`, `basket_system/schema.sql`, the service modules, tests and the `data/`, `logs/`, `reports/` and `screenshots/` folders. The database schema is a tracked source file; the five tables are members, items, transactions, basket_items and import_history.
 
-The strengths are the end-to-end workflow, clear responsibilities and transparent calculations. Limitations include the source fields and desktop-only deployment. Future work should add receipt identifiers, quantities and timestamps, then evaluate recommendations with time-based validation, access controls and backup policies. 
+On macOS, use Terminal in the project folder. Check the Python version and required modules, then start the assessed CLI and run tests:
 
-A debugging issue was found in the initial schema script: a duplicated NOT token prevented table creation. The error was reproduced in an in-memory SQLite database, corrected in schema.sql and verified by the full test suite. A second issue was an incorrect test fixture: the initial lift data produced equal lift values, so it was replaced with a fixture that demonstrably distinguishes lift from count. 
+```text
+python3 --version
+python3 -c "import sqlite3; print(sqlite3.sqlite_version)"
+python3 main.py --cli
+python3 -m unittest discover -s tests -v
+```
 
-The project demonstrates that Programming for AI begins with reliable data engineering. Cleaning, identifiers, database integrity and interpretable analytics provide prerequisites for trustworthy models. It creates a reproducible pipeline for future prediction, segmentation and recommendation without claiming to implement those models. 
+The captured Mac environment showed Python 3.13.9 (Figure 8). Tkinter is only needed for the supplementary GUI; the CLI and database workflow do not require a Tk window.
 
-#### **External Tools, Libraries and AI Use** 
+# Appendix C: macOS CLI evidence
 
-The implementation deliberately uses the Python standard library: csv, sqlite3, dataclasses, pathlib, logging, heapq, collections, tkinter and unittest. This avoids package installation and keeps the core workflow portable. pandas would simplify exploratory transformation but adds a dependency; SQLAlchemy would abstract database access but would not improve this small schema; matplotlib offers richer plotting but is unnecessary for the three dependency-free SVG charts; Streamlit would simplify web deployment but would change the desktop design; NetworkX would provide more graph features but add overhead; and pytest would offer richer fixtures while unittest already meets the project's needs. 
+Figure 7 is a genuine macOS capture showing the full CLI menu and system-verification output.
 
-SQLite supported storage and query-plan inspection, and Tkinter provided the GUI (TkDocs, 2025). A Copilot SDK assistant proposed changes and tests, but source inspection, compilation, automated tests, database queries and interface checks verified every result. 
+![macOS CLI menu and verification output](screenshots/mac-cli-verification.png)
 
-#### **Critical Reflection and Future Improvements** 
+**Figure 7: CLI menu and system verification on macOS**
 
-The strongest result is an end-to-end workflow that connects cleaning, relational storage, maintenance, analysis and exports. The most important improvement is lift: it moves sausage recommendations away from whole milk and toward rarer, more specific items. The bounded BFS also makes graph traversal useful instead of returning all 167 items. 
+Figure 8 records the Python version used in the separate Mac terminal session.
 
-The principal limitation is the source's lack of a transaction identifier, quantity and timestamp. Member/date grouping can merge multiple visits and duplicate rows cannot be distinguished from 
+![macOS Python version](screenshots/mac-python-version.png)
 
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 11 
+**Figure 8: macOS environment showing Python 3.13.9**
 
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
+# Appendix D: Test coverage
 
-repeated purchases. The system states these assumptions explicitly rather than pretending the data has more information than it does. 
+The historical Mac screenshot reports 19 tests, no failures or errors, and a runtime of 0.898 seconds. The current source adds two focused tests. On this Windows workspace, the current 21-test suite passed in 4.361 seconds under Python 3.12.10. These are separate runs and are labelled separately.
 
-Future scalability work should add receipt identifiers, quantities, timestamps and import batches. For larger datasets, indexes should be reviewed with query plans, while a server database would support concurrent users and backups. Dask or Spark could process larger-than-memory imports, parallel workers could build graph partitions, and GPU acceleration could help matrix-based modelling. These options are not currently necessary for 38,765 rows, but they provide a clear growth path. 
+**Table D1: Test coverage and run context**
 
-#### **Conclusion** 
-
-The project delivers a portable, tested basket analytics system. It demonstrates data preparation, relational modelling, SQL, object-oriented design, graph algorithms, GUI development, visualisation, testing and critical evaluation. It also supports Programming for AI by converting raw transactions into validated entities, reproducible features and interpretable associations that could underpin future models. 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 12 
-
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
-
-#### **Reference list** 
-
-- Albert, J. and Rizzo, M. (2024). Importing data. _Use R!_ , pp.173–201. doi:10.1007/978-3-031-760747_6. 
-
-- Bi, F., Han, F., Zhao, S., Li, J., Zhang, Y. and Wang, W. (2023). _OpenPerf: A benchmarking framework for the sustainable development of the open-source ecosystem_ . arXiv. Available at: https://arxiv.org/abs/2311.15212v1 [Accessed 11 Dec. 2026]. 
-
-- Biju, A., Mp, G., N, J., Chris, A. and Thaleeparambil, N.R. (2025). Efficient pathfinding in a maze to overcome challenges in robotics and AI using breadth-first search. In: _2025 IEEE 14th International Conference on Communication Systems and Network Technologies (CSNT)_ . [online] IEEE, pp.727–732. Available at: https://ieeexplore.ieee.org/document/10968383 [Accessed 11 Dec. 2026]. 
-
-- Gupta, U. and Sharma, R. (2023). A study of cloud-based solution for data analytics. _Internet of things_ , [online] pp.145–161. doi:10.1007/978-3-031-33808-3_9. 
-
-- Li, L., Rossi, R., Kim, S., Choudhary, S., Franck, D., Mathur, P., Tu, Z. and Yue, Z. (2026). Charts are not images: On the challenges of scientific chart editing. _International Conference on Learning Representations_ , [online] 2026, pp.11937–11966. Available at: https://proceedings.iclr.cc/paper_files/paper/2026/hash/141ad4ee52ba0b1db87483cb8f173c4eAbstract-Conference.html [Accessed 11 Dec. 2026]. 
-
-- Malakar, K. Das, Roy, S. and Kumar, M. (2025). Database Management System: Foundations and Practices. _Advances in Geographic Information Science_ , pp.191–255. doi:10.1007/978-3-03192017-2_7. 
-
-- Srivastava, A. and Guided, M. (2023). CRUD API. _Juit.ac.in_ . [online] doi:http://ir.juit.ac.in:8080/jspui/jspui/handle/123456789/9864. 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 13 
-
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
-
-Ylitalo, V. (2025). Graph database recommendation system framework implementation for enhancing service configuration. _Lutpub.lut.fi_ . [online] doi:https://lutpub.lut.fi/handle/10024/170133. 
-
-#### **Appendix A: AI Declaration** 
-
-The declaration below is honest about AI assistance and does not transfer responsibility for the submitted work. 
-
-Table A1: AI use declaration 
-
-|**Date**|**Tool**|**Task**|**Check**|**Change**|
-|---|---|---|---|---|
-|10 Dec 2026|Copilot SDK in<br>VS Code|Implement lift,<br>bounded BFS,<br>bulk insert and<br>search<br>escaping.|Compilation,<br>19 tests, live<br>SQL and full-<br>dataset smoke<br>test.|Reviewed and<br>accepted only<br>after<br>verification.|
-|10 Dec 2026|Copilot SDK in<br>VS Code|Improve GUI<br>and import-<br>history<br>handling.|GUI inspection<br>and focused<br>import-history<br>test.|Modified and<br>checked graph<br>rebuild<br>behavior.|
-|10 Dec 2026|Copilot SDK in<br>VS Code|Rebuild report<br>and<br>appendices.|Cross-checked<br>figures, metrics<br>and source<br>paths.|Rephrased,<br>structured and<br>corrected<br>generated text.|
-
-
-
-No AI output was copied as a claim without source or test evidence. I selected the requirements, interpreted the results, checked the code and remained responsible for the final submission. 
-
-#### **Appendix B: GitHub Repository and Mac Run Instructions** 
-
-Repository: https://github.com/9STEVE/Basket-Analysis 
-
-- Basket-Analysis/ ├── main.py 
-
-- ├── README.md 
-
-- ├── Supermarket_dataset_PAI.csv 
-
-- ├── basket_system/ 
-
-- │   ├── core.py 
-
-- │   ├── analytics.py 
-
-- │   ├── gui.py 
-
-- │   ├── presentation.py 
-
-- │   └── schema.sql 
-
-- ├── tests/test_basket_system.py 
-
-- ├── data/supermarket_baskets.sqlite3 
-
-- ├── reports/ 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 14 
-
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
-
-├── logs/activity.log └── screenshots/ 
-
-On macOS: 
-
-1. Open Terminal and change to the project folder. 
-
-2. Confirm Python 3 and Tkinter: python3 -c "import sqlite3, tkinter; print('ready')". 
-
-3. Start the GUI: python3 main.py. 
-
-4. Start the CLI: python3 main.py --cli. 
-
-5. Run tests: python3 -m unittest discover -s tests -v. 
-
-6. Create a GitHub repository, add the project files, commit and push from Terminal. 
-
-#### **Appendix C: Visual Evidence** 
-
-The labelled figures support database, interface, analytics, testing, logging and command-line evidence. 
-
-## Figure 2: Normalized database schema 
-
-
-
-<!-- Start of picture text -->
-transactions<br>members PK transaction_id items<br>FK member_number<br>PK member_number transaction_date PK item_id<br>UNIQUE(member,date) description UNIQUE<br>basket_items<br>PK(transaction_id,item_d)<br>FK transaction_id<br>FK item_id<br><!-- End of picture text -->
-
-**Figure 7: Corrected entity relationship diagram** 
-
-**Figure 8: Dashboard tab** 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 15 
-
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
-
-### Supermarket Basket Analytics 
-
-Explore purchases, manage records, and discover item relationships 
-
-
-
-<!-- Start of picture text -->
-Dashboard Basket records Item insights Reports & exports<br>Import / refresh dataset Refresh dashboard Dataset loac<br>ITEM RECORDS MEMBERS UNIQUE ITEMS BASKETS<br>38,006 3,898 167 14,963<br>Most purchased items Baskets by month<br>whole mik 2363<br>other vegetables 1827<br>rolls/buns 1646<br>soda 1453<br>yoãu 1285<br>root vegetables 1041<br>tropical fruit 1014<br>bottled water 908<br>sausage 903 2014-01 2014-04 2014-07 2014-10 2015-01 2015-04 2015-07 2015-1Q015-12<br>citrus fruit 795<br>Figure 9: Basket records tab<br>Supermarket Basket Analytics □<br>Supermarket Basket Analytics<br>Explore purchases, manage records, and discover item relationships<br>Dashboard Basket records Item insights Reports & exports<br>Filter records<br>Member number Item contains<br>Date from Date to Dates: YYYY-MM-DD or DD-MM-YYYY<br>Member Date Item<br>1249 2014-01-01 coffee<br>1381 2014-01-01 cund<br>1381 2014-01-01 soda<br>1440 2014-01-01 other vegetables<br>1440 2014-01-01 yogurt<br>1659 2014-01-01 frozen vegetables<br>1659 2014-01-01 specialty chocolate<br>1789 2014-01-01 candles<br>1789 2014-01-01 hamburger meat<br>1922 2014-01-01 other vegetables<br>1922 2014-01-01 tropical fruit<br>2226 2014-01-01 bottled water<br>2226 2014-01-01 sausage<br><!-- End of picture text -->
-
-**Figure 10: Item insights tab** 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 16 
-
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
-
-
-
-<!-- Start of picture text -->
-Supermarket Basket Analytics □<br>Supermarket Basket Analytics<br>Explore purchases, manage records, and discover item relationships<br>Dashboard Basket records Item insights Reports & exports<br>Find items that are often purchased in the same basket.<br>Item descriptionsausage Show related items<br>Lift compares co-purchase strength with each item's independent popularity.<br>Rank by lift Min shared baskets Max hops 2 Min edge weight<br>Related item Baskets together Confidence<br>rum 5 1% 2.59<br>meat spreads 5 1% 2.37<br>spices 5 1% 2.07<br>house keeping products 5 1% 1.84<br>cake bar 10 1% 1.80<br>Nearby items (bounded breadth-first search)<br>Nearby item Hops Strongest edge<br>canned beer 1 90<br>Figure 11: Reports & exports tab<br>Supermarket Basket Analytics<br>Supermarket Basket Analytics<br>Explore purchases, manage records, and discover item relationships<br>Dashboard Basket records Item insights Reports & exports<br>Save shareable data and analytics outputs.<br>Create analytics report (CSV)<br>Create three charts (SVG)<br><!-- End of picture text -->
-
-**Figure 12: Most purchased items** 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 17 
-
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
-
-
-
-<!-- Start of picture text -->
-Whole Milk leads with 2,363 baskets<br>whole mik 2363<br>olher vegelables 1827<br>rolls/buns 1646<br>soda 1453<br>yogurt 1285<br>rool vegelables 1041<br>tropical fruil 1014<br>bollled waler 908<br>sausage 903<br>cilrus fruil 795<br><!-- End of picture text -->
-
-**Figure 13: Monthly basket activity** 
-
-
-
-<!-- Start of picture text -->
-Monthly activity peaked at 711 baskets (2014-05)<br>711<br>533<br>356<br>178<br>2014-01 2014-04 2014-07 2014-10 2015-01 2015-04 2015-07 2015-10 2015-12<br><!-- End of picture text -->
-
-**Figure 14: Basket size distribution** 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 18 
-
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
-
-#### Two-item baskets: 10,012 (67%) 
-
-
-
-<!-- Start of picture text -->
-1 ilems 205<br>2 ilems 10012<br>3 ilems 2727<br>4 ilems 1273<br>5 ilems 338<br>6 ilems 179<br>7 ilems 113<br>8 ilems 96<br>9 ilems 19<br>10 ilems<br><!-- End of picture text -->
-
-#### **Figure 15: unittest output** 
-
-#### **Figure 16: CLI menu** 
-
-**Appendix K: Test Evidence** 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 19 
-
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
-
-
-
-<!-- Start of picture text -->
-● ● python3 -m unittest discover -s tests -v<br>test_bounded_breadth_first_search ...okk<br>test_lift_ranking_respects_minimum_baskets .. ok<br>test_percent_and_underscore_are_literal_search_characters ... ok<br>test_gui_import_records_history .ok<br>Ran 19 tests in 15.746s<br>OK<br><!-- End of picture text -->
-
-**Figure 17: unittest output** 
-
-Table K1: Tests and coverage 
-
-|**Test**|**What it checks**|
-|---|---|
-|test_normalizes_dates...|Date/item normalization and<br>duplicate/missing/invalid counts.|
-|test_percent_and_underscore...|Percent and underscore are literal search<br>characters.|
-|test_lift_ranking...|Lift differs from count and minimum<br>support filters results.|
-|test_bounded_breadth_first_search|Maximum hops and minimum edge<br>weight constrain traversal.|
-|test_gui_import_records_history|GUI import writes import_history.|
-|test_schema_omits_redundant_member_inde<br>x|The redundant index is absent.|
-|test_crud_and_sql_filters|Add,edit,delete and filters.|
-|test_update_is_atomic...|Failed duplicate update leaves original<br>rows.|
-|test_full_csv_smoke|Full dataset totals, analytics,<br>recommendations and charts.|
-
-
-
-Command: python3 -m unittest discover -s tests -v 
-
-Result: Ran 19 tests in 15.746s — OK. 
-
-End of report 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 20 
-
-**SUPERMARKET BASKET ANALYTICS  |  REFLECTIVE REPORT** 
-
-**\** 
-
-Supermarket Basket Data Management and AI-Ready Analytics System  |  Page 21 
-
+| Test group | Behaviors covered | Current result |
+|---|---|---|
+| Cleaning and import | Date/name normalization, duplicate policy, missing columns and full CSV | Pass |
+| SQL and CRUD | Search filters, safe update conflicts, import-history counts | Pass |
+| Graph and analytics | Count/lift ranking, minimum support, BFS limits and graph refresh | Pass |
+| Presentation | Confidence formatting, chart output and singular “1 item” label | Pass |
+| Suite summary | Current Windows run; 21 tests, 4.361 seconds | Pass |
+| Historical Mac capture | Earlier run; 19 tests, 0.898 seconds | Pass |
