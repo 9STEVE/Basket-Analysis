@@ -21,7 +21,7 @@
 7. Critical reflection  
 8. Conclusion  
 9. References  
-10. Appendices A–D
+10. Appendices A–E
 
 ## List of Figures
 
@@ -33,6 +33,10 @@ Figure 5: Two-item baskets account for 10,012 baskets (66.9%)
 Figure 6: Historical macOS run: 19 tests passed in 0.898 seconds  
 Figure 7: CLI menu and system verification on macOS  
 Figure 8: macOS environment showing Python 3.13.9
+Figure 9: Dashboard tab
+Figure 10: Basket records tab
+Figure 11: Item insights tab
+Figure 12: Reports and exports tab
 
 ## List of Tables
 
@@ -175,9 +179,9 @@ The Copilot SDK assistant supported code edits, test suggestions and report draf
 
 At the start, I treated the task mainly as importing a CSV and producing charts. The most difficult decision was defining a basket from only member, date and item fields. I initially wanted to describe each member/date group as a visit, but the file has no receipt identifier or time. I learned to separate what the data can show from what I would like it to show. I now state the grouping and duplicate rules as assumptions and would request receipt-level data before making claims about individual visits or quantities.
 
-I learned that SQL design affects later analysis, not just storage. Normalizing members and items reduced repeated text; the transaction and basket-item relationship made co-occurrence queries possible; constraints and transactions protected edits. I also learned to inspect query plans before adding indexes: the unique member/date key already supported the lookup, so an extra index would have duplicated work. The import-history table made cleaning counts auditable instead of leaving them only in a terminal message.
+I learned that SQL design shapes later analysis. Normalized members and items reduced repetition; transaction and basket-item keys enabled co-occurrence queries, while constraints protected edits. I checked query plans before indexing: the unique member/date key supported lookups, so extra indexing was redundant. Import history made counts auditable.
 
-The graph work changed how I interpret recommendations. Ranking by raw count favored popular whole milk. Lift gave a different view by comparing a pair’s frequency with each item’s individual frequency. Implementing BFS taught me to set useful bounds rather than expose an unbounded traversal. I also learned that derived data has a lifecycle: when CLI CRUD changes records, the in-memory graph must be rebuilt. A manual reproduction exposed this stale-state defect, and a regression check made the fix durable.
+Graph analysis changed how I interpret recommendations. Raw counts favored whole milk, while lift compared each pair with its item frequencies. Bounded BFS taught me to limit traversal. CLI CRUD exposed a derived-data lifecycle: mutations must rebuild the in-memory graph. A check found stale recommendations; a regression test made the fix durable.
 
 I would test earlier and keep small, discriminating fixtures from the beginning. The equal-lift fixture taught me that a test can pass while failing to distinguish the intended algorithms. I would also choose and document the CLI as the primary assessed interface earlier, then treat the GUI as optional enhancement. This would focus evidence on the menu and make the test workflow less dependent on Tkinter availability. Finally, I would add source-data validation for receipt identifiers and quantity, and evaluate recommendations on a later time period before describing them as useful to shoppers. Debugging shifted my approach from polishing visible features to checking assumptions, reproducing failures and verifying each fix.
 
@@ -274,3 +278,25 @@ The historical Mac screenshot reports 19 tests, no failures or errors, and a run
 | Presentation | Confidence formatting, chart output and singular “1 item” label | Pass |
 | Suite summary | Current Windows run; 21 tests, 4.361 seconds | Pass |
 | Historical Mac capture | Earlier run; 19 tests, 0.898 seconds | Pass |
+
+<!-- pagebreak -->
+
+# Appendix E: GUI screenshots
+
+These screenshots show the supplementary GUI views; the CLI remains the primary interface.
+
+![Dashboard tab](screenshots/dashboard.png)
+
+**Figure 9: Dashboard tab**
+
+![Basket records tab](screenshots/Basket%20Records.png)
+
+**Figure 10: Basket records tab**
+
+![Item insights tab](screenshots/item%20insights.png)
+
+**Figure 11: Item insights tab**
+
+![Reports and exports tab](screenshots/reports%20and%20exports.png)
+
+**Figure 12: Reports and exports tab**
