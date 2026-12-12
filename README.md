@@ -5,6 +5,24 @@ validating, querying, maintaining, analysing, and visualising the supermarket
 basket dataset. It uses Python's standard library, Tkinter, and SQLite; no
 third-party packages are required.
 
+## Application screenshots
+
+### Dashboard
+
+![Dashboard](screenshots/dashboard.png)
+
+### Basket records
+
+![Basket records](screenshots/Basket%20Records.png)
+
+### Item insights
+
+![Item insights](screenshots/item%20insights.png)
+
+### Reports and exports
+
+![Reports and exports](screenshots/reports%20and%20exports.png)
+
 ## macOS CLI and verification evidence
 
 These are genuine captures from the macOS Terminal/VS Code session. The test
@@ -14,17 +32,17 @@ capture is an earlier 19-test run; the current source has 21 tests.
 
 ![macOS CLI menu and system verification](screenshots/mac-cli-verification.png)
 
-### Earlier macOS test run
+### Test run
 
-![Earlier macOS run with 19 passing tests](screenshots/mac-test-run-19.png)
+![Run with 19 passing tests](screenshots/mac-test-run-19.png)
 
-### Earlier macOS Python environment
+### Python environment
 
-![Historical macOS Terminal capture showing Python 3.13.9](screenshots/mac-python-version.png)
+![Terminal capture showing Python 3.13.9](screenshots/mac-python-version.png)
 
-### Historical macOS workspace capture
+### Workspace capture
 
-![Historical macOS VS Code workspace and terminal capture](screenshots/mac-workspace-environment-historical.png)
+![VS Code workspace and terminal capture](screenshots/mac-workspace-environment-historical.png)
 
 This capture includes an earlier README view and is retained as historical
 context; the current tested Python version is 3.11.3.
